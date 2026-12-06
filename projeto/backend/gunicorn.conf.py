@@ -7,7 +7,8 @@ Os valores podem ser ajustados por variáveis de ambiente no docker-compose.
 import multiprocessing
 import os
 
-bind = "0.0.0.0:8000"
+# Plataformas como o Render injetam a porta em $PORT; localmente continua 8000.
+bind = f"0.0.0.0:{os.getenv('PORT', '8000')}"
 
 # Nº de processos. Regra comum: 2*CPUs+1, limitado para não estourar a
 # memória da máquina de avaliação.

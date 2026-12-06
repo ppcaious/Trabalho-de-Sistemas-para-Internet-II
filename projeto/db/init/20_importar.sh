@@ -17,7 +17,12 @@
 set -euo pipefail
 
 DADOS_DIR="${DADOS_DIR:-/dados}"
-PSQL=(psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -q)
+# Com DATABASE_URL (ex.: banco do Neon) conecta por ela; sem, usa o Postgres local do contêiner.
+if [ -n "${DATABASE_URL:-}" ]; then
+    PSQL=(psql -v ON_ERROR_STOP=1 -q --dbname "$DATABASE_URL")
+else
+    PSQL=(psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" -q)
+fi
 
 # O servidor sobe com statement_timeout (proteção para as consultas da API),
 # mas a carga inicial de 1,5 milhão de linhas pode levar minutos: sem limite aqui.
@@ -63,10 +68,21 @@ for f in "${ARQ_APOS[@]}"; do
     mes=$(mes_do_arquivo "$f")
     log "lendo $(basename "$f") (aposentados, ref. $mes)"
     if head -c 5 "$f" | grep -qi '^Nome'; then pular=2; else pular=1; fi
+    # Na base completa, ~120 linhas trazem ';' dentro de "Portaria aposentadoria"
+    # (campo 14), o que daria mais de 18 campos e deslocaria datas e valor.
+    # O awk junta os campos excedentes de volta no campo 14.
     tail -n +"$pular" "$f" \
       | tr -d '\r' \
-      | cut -d';' -f1-18 \
-      | awk -v m="$mes" -F';' 'NF>=18 && $1 !~ /^ *$/ { print $0 ";" m }' \
+      | awk -v m="$mes" -F';' 'NF>=18 && $1 !~ /^ *$/ {
+            extra = NF - 18
+            saida = $1
+            for (i = 2; i <= 13; i++) saida = saida ";" $i
+            port = $14
+            for (i = 15; i <= 14 + extra; i++) port = port " " $i
+            saida = saida ";" port
+            for (i = 15 + extra; i <= NF; i++) saida = saida ";" $i
+            print saida ";" m
+        }' \
       | "${PSQL[@]}" -c "\\copy stg_aposentados FROM STDIN WITH (FORMAT csv, DELIMITER ';', QUOTE E'\\x01', ENCODING 'LATIN1', NULL '')"
 done
 

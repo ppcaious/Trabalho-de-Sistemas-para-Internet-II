@@ -14,6 +14,11 @@ from flask import current_app
 from psycopg.rows import dict_row
 from psycopg_pool import ConnectionPool, PoolTimeout
 
+# Valida a conexão (SELECT 1) antes de usá-la. Serviços como o Neon suspendem o
+# banco quando ocioso e derrubam as conexões do pool; com isso o pool descarta as
+# mortas e abre novas em vez de devolver erro. (Recurso do psycopg_pool >= 3.2.)
+_CHECK = getattr(ConnectionPool, "check_connection", None)
+
 _pool: ConnectionPool | None = None
 _pool_aberto = False
 _lock = threading.Lock()
@@ -33,6 +38,7 @@ def init_app(app):
             "application_name": "api-servidores",
         },
         open=False,
+        **({"check": _CHECK} if _CHECK else {}),
     )
     # O pool é aberto de forma preguiçosa na primeira consulta de cada
     # processo do Gunicorn (abrir antes do fork compartilharia sockets).

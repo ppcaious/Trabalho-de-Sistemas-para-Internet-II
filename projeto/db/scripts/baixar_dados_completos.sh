@@ -1,10 +1,8 @@
 #!/bin/bash
 # ============================================================================
-# Baixa as bases COMPLETAS do dados.gov.br para ./db/data e remove as amostras.
-#
-# Por padrão o repositório traz apenas uma AMOSTRA (~47 mil registros) para o
-# `docker compose up --build` ficar rápido. Com as bases completas são
-# ~1,5 milhão de registros (~370 MB) e a primeira subida leva alguns minutos.
+# Baixa as bases COMPLETAS do dados.gov.br para ./db/data (~1,5 milhão de
+# registros, ~370 MB). O projeto já acompanha esses arquivos; use este script
+# apenas para restaurá-los ou atualizá-los. A primeira subida leva alguns minutos.
 #
 # Uso (na pasta projeto/):   bash db/scripts/baixar_dados_completos.sh
 # Depois:                    docker compose down -v && docker compose up --build

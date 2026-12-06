@@ -24,7 +24,8 @@ docker compose up --build
 ```
 
 Na primeira execução o banco é criado e os arquivos de `db/data/` são
-importados (≈20 s com a amostra). Depois:
+importados (base completa, ~1,5 milhão de registros: alguns minutos). A API
+só responde depois que a importação e a criação dos índices terminam. Depois:
 
 - Interface web: <http://localhost:8080>
 - API: <http://localhost:8000/api> (documentação dos endpoints em JSON)
@@ -33,15 +34,27 @@ importados (≈20 s com a amostra). Depois:
 Para parar: `docker compose down`. Para apagar o banco e reimportar:
 `docker compose down -v`.
 
-### Base completa
+### Base de dados
 
-O repositório traz uma **amostra** (~47 mil registros) para a subida ser
-rápida. Para usar as bases completas (~1,5 milhão de registros):
+`db/data/` traz as **bases completas** do dados.gov.br (~1,5 milhão de
+registros, ~370 MB):
+
+| Arquivo | Registros | Situação |
+|---|---|---|
+| `APOSENTADOS_052026_FULL.csv` | 412.354 | `APOSENTADO` |
+| `CARREIRA_082026.txt` | 1.092.160 | `ATIVO` |
+
+Por serem grandes, esses arquivos estão no `.gitignore` (o GitHub recusa
+arquivos acima de 100 MB). Para baixá-los de novo:
 
 ```bash
 bash db/scripts/baixar_dados_completos.sh
 docker compose down -v && docker compose up --build
 ```
+
+## Deploy (Render + Neon)
+
+Passo a passo da publicação com o PostgreSQL no Neon e a aplicação no Render: [`DEPLOY.md`](DEPLOY.md).
 
 ## Estrutura
 
@@ -67,7 +80,7 @@ projeto/
 │   ├── init/01_schema.sql    # extensões, tabelas, funções de limpeza
 │   ├── init/20_importar.sh   # importação automática dos CSV/TXT
 │   ├── init/30_indices.sql   # índices btree + GIN (pg_trgm)
-│   ├── data/                 # arquivos do dados.gov.br (amostra)
+│   ├── data/                 # arquivos do dados.gov.br (base completa)
 │   └── scripts/baixar_dados_completos.sh
 ├── frontend/                 # Nginx + página estática
 │   ├── Dockerfile

@@ -18,12 +18,16 @@ Os dois arquivos vêm em **latin-1**, separados por `;`, com campos preenchidos
 com espaços até o tamanho fixo. O de carreiras tem duas linhas de cabeçalho e
 um rodapé com totais. Só a base de ativos possui UF.
 
-## Amostra x base completa
+## Base de dados (arquivos em `data/`)
 
-- `data/*_amostra.*`: amostra (1 linha a cada 18 e 45 do original, ~47 mil
-  registros) versionada no repositório para a subida ser rápida (~20 s).
-- `scripts/baixar_dados_completos.sh`: baixa as bases completas (~1,5 milhão de
-  registros). Depois é preciso recriar o volume: `docker compose down -v`.
+- `APOSENTADOS_052026_FULL.csv`: 412.354 aposentados (cadastro completo).
+- `CARREIRA_082026.txt`: 1.092.160 servidores ativos (ago/2026).
+- Total: ~1,5 milhão de registros. A primeira subida leva alguns minutos
+  (importação + índices); as seguintes são imediatas porque o volume persiste.
+- Os arquivos estão no `.gitignore` por passarem de 100 MB (limite do GitHub).
+- `scripts/baixar_dados_completos.sh` baixa os mesmos arquivos do repositório
+  do dados.gov.br, se for preciso restaurá-los. Depois é preciso recriar o
+  volume: `docker compose down -v`.
 
 O importador lê **todos** os arquivos `APOSENTADOS_*.csv` e `CARREIRA_*.txt`
 que estiverem em `data/`.
@@ -47,7 +51,10 @@ servidores (id PK, nome, cpf, matricula, situacao ATIVO|APOSENTADO,
 2. `texto_limpo()`: trim, espaços duplicados, acentos (`unaccent`), maiúsculas.
 3. `data_segura()`: `DDMMAAAA` → `DATE`, inválida vira `NULL`.
 4. `valor_seguro()`: `1.234,56` → `NUMERIC`.
-5. Linhas vazias e rodapé `TOTAL GERAL` descartados; cargo/órgão normalizados.
+5. Linhas vazias e rodapé (`TOTAL DA CARREIRA ...`, `TOTAL GERAL`) descartados;
+   cargo/órgão normalizados.
+6. Em ~120 linhas de aposentados a portaria contém `;` no texto; os campos
+   excedentes são reunidos no campo da portaria para não deslocar datas e valor.
 
 ## Índices (init/30_indices.sql)
 

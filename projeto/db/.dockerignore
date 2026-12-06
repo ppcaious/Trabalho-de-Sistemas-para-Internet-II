@@ -1,0 +1,4 @@
+# Os arquivos de dados (~370 MB) são montados como volume em /dados pelo
+# docker-compose; o Dockerfile só copia init/. Ignorar evita enviá-los ao
+# daemon do Docker a cada build.
+data/
